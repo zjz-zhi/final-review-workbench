@@ -1,34 +1,27 @@
-# 个人期末复习工作台
+# 个人期末复习工作台（部署起始版）
+
+## 重要说明
+这是可部署的 Next.js + Supabase 项目骨架，包含课程/今日任务工作台、数据库迁移和服务端 AI 批改 API。它不是此前声称的“已全部完成”的系统；资料批量解析、PPTX/DOCX/PDF 页码抽取、频次归并、完整刷题/背诵 UI、独立公开只读路由仍需后续开发与验收。
 
 ## 本地运行
-
-```bash
-npm install
-cp .env.example .env.local
-npm run dev
-```
+1. 安装 Node.js 20+
+2. `npm install`
+3. 复制 `.env.example` 为 `.env.local` 并填写 Supabase 公共 URL/anon key；OpenAI key 仅放服务端变量。
+4. `npm run dev`
 
 ## Supabase
+在 Supabase SQL Editor 执行 `supabase/migrations/001_initial_schema.sql`。
+创建 Storage bucket `study-resources`。部署前应进一步收紧 RLS：当前 MVP SQL 的公开读取策略适合公开课程内容，不适合放私人笔记或个人答题记录。
 
-在 Supabase SQL Editor 执行 `supabase/migrations/0001_initial_schema.sql`，然后将项目 URL 和 anon key 写入 `.env.local`。OpenAI Key 只放在 `OPENAI_API_KEY`，不要以 `NEXT_PUBLIC_` 开头。
+## Vercel
+导入 GitHub 仓库，Framework 选择 Next.js。配置：
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `OPENAI_API_KEY`（服务端）
+不要把 `.env.local` 或 service-role key 上传到 GitHub。
 
-## 已实现页面
+## GitHub 上传
+将 ZIP 解压后，把里面的项目内容上传到仓库根目录（不要把 ZIP 本身当成网站代码）。推荐 GitHub Desktop；网页端也可逐个上传文件，但目录需先在本地保留结构。
 
-- `/` 今日工作台空状态
-- `/courses` 课程添加
-- `/resources` 资料选择与题库预览
-- `/practice` 单题刷题、查看答案、跳过、忽略
-- `/recitation` 背诵提示和检测结果
-- `/topics` 掌握度、错题数和复习时间
-
-## Vercel 部署
-
-导入 Git 仓库后，在 Vercel Project Settings → Environment Variables 配置：
-
-```text
-NEXT_PUBLIC_SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_ANON_KEY
-OPENAI_API_KEY
-```
-
-部署前执行 `npm run build`。OpenAI 请求只能放在 `app/api/**/route.ts` 或 Server Action 中。
+## 公开/私人分离
+不要直接公开含个人进度的管理界面。后续应增加 `/share/[shareId]` 只读路由、单独的分享数据视图和严格 RLS。公开页面不得返回 attempts/recitations 或个人任务。

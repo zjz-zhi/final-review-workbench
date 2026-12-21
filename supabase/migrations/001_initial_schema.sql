@@ -1,0 +1,24 @@
+create extension if not exists pgcrypto;
+create table if not exists courses(id uuid primary key default gen_random_uuid(),name text not null,exam_date date,credits numeric default 0,created_at timestamptz default now());
+create table if not exists resources(id uuid primary key default gen_random_uuid(),course_id uuid references courses(id) on delete cascade,file_name text not null,storage_path text,mime_type text,parsed_text text,created_at timestamptz default now());
+create table if not exists topics(id uuid primary key default gen_random_uuid(),course_id uuid references courses(id) on delete cascade,name text not null,mastery int not null default 1 check(mastery between 1 and 5),last_reviewed_at timestamptz,next_review_at timestamptz,wrong_count int not null default 0,created_at timestamptz default now());
+create table if not exists questions(id uuid primary key default gen_random_uuid(),course_id uuid references courses(id) on delete cascade,topic_id uuid references topics(id) on delete set null,question text not null,answer text,explanation text,source_file text,source_page int,frequency int not null default 1,question_type text,difficulty text,created_at timestamptz default now());
+create table if not exists tasks(id uuid primary key default gen_random_uuid(),course_id uuid references courses(id) on delete set null,topic_id uuid references topics(id) on delete set null,task_date date not null,title text not null,estimated_minutes int not null default 30,priority text not null default '中',status text not null default '待完成',created_at timestamptz default now());
+create table if not exists attempts(id uuid primary key default gen_random_uuid(),question_id uuid references questions(id) on delete cascade,user_answer text,is_correct boolean,wrong_reason text,created_at timestamptz default now());
+create table if not exists recitations(id uuid primary key default gen_random_uuid(),topic_id uuid references topics(id) on delete cascade,user_response text,score numeric,missing_points jsonb default '[]',mastery_suggestion int,next_review_at timestamptz,created_at timestamptz default now());
+create index if not exists questions_frequency_idx on questions(frequency desc);
+create index if not exists tasks_date_idx on tasks(task_date);
+create index if not exists topics_due_idx on topics(next_review_at);
+-- MVP policy: public reads for published course content; writes require authenticated users.
+alter table courses enable row level security; alter table resources enable row level security; alter table topics enable row level security; alter table questions enable row level security; alter table tasks enable row level security; alter table attempts enable row level security; alter table recitations enable row level security;
+create policy "public read courses" on courses for select using(true);
+create policy "public read resources" on resources for select using(true);
+create policy "public read topics" on topics for select using(true);
+create policy "public read questions" on questions for select using(true);
+create policy "authenticated manage courses" on courses for all to authenticated using(true) with check(true);
+create policy "authenticated manage resources" on resources for all to authenticated using(true) with check(true);
+create policy "authenticated manage topics" on topics for all to authenticated using(true) with check(true);
+create policy "authenticated manage questions" on questions for all to authenticated using(true) with check(true);
+create policy "authenticated manage tasks" on tasks for all to authenticated using(true) with check(true);
+create policy "authenticated manage attempts" on attempts for all to authenticated using(true) with check(true);
+create policy "authenticated manage recitations" on recitations for all to authenticated using(true) with check(true);
